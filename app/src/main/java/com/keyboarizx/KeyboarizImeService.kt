@@ -87,19 +87,23 @@ class KeyboarizImeService : InputMethodService() {
         val selectedTheme = prefs.getString("selected_keyboard_theme", "Default")
         val rizTema2 = selectedTheme == "Riz Tema 2"
         val rizTema3 = selectedTheme == "Riz Tema 3"
+        val rizTema4 = selectedTheme == "Riz Tema 4 – Furry Plush"
         val textColor = when {
             rizTema2 -> Color.parseColor("#252525")
             rizTema3 -> Color.parseColor("#FFE08A")
+            rizTema4 -> Color.parseColor("#5A4650")
             else -> prefs.getInt("textColor", Color.parseColor("#F1C40F"))
         }
         val keyColor = when {
             rizTema2 -> Color.parseColor("#D8D6CF")
             rizTema3 -> Color.TRANSPARENT
+            rizTema4 -> Color.WHITE
             else -> prefs.getInt("keyColor", Color.BLACK)
         }
         val backgroundColor = when {
             rizTema2 -> Color.parseColor("#050505")
             rizTema3 -> Color.parseColor("#21152F")
+            rizTema4 -> Color.parseColor("#EAF4FC")
             else -> prefs.getInt("backgroundColor", Color.BLACK)
         }
         val keyShape = "PLUSH"
@@ -108,16 +112,19 @@ class KeyboarizImeService : InputMethodService() {
         val shortcutBorder = when {
             rizTema2 -> Color.parseColor("#E85D75")
             rizTema3 -> Color.parseColor("#FF6FAE")
+            rizTema4 -> Color.parseColor("#B8DDF4")
             else -> prefs.getInt("shortcutBorderColor", Color.parseColor("#39C6E8"))
         }
         val characterBorder = when {
             rizTema2 -> Color.parseColor("#42BCEB")
             rizTema3 -> Color.parseColor("#63E6BE")
+            rizTema4 -> Color.parseColor("#9BCBEA")
             else -> prefs.getInt("characterBorderColor", Color.parseColor("#45B8E8"))
         }
         val functionBorder = when {
             rizTema2 -> Color.parseColor("#A78BFA")
             rizTema3 -> Color.parseColor("#FFC857")
+            rizTema4 -> Color.parseColor("#F2A6C8")
             else -> prefs.getInt("functionBorderColor", Color.parseColor("#5BCD97"))
         }
         val boatPalette = listOf(
@@ -562,6 +569,9 @@ class KeyboarizImeService : InputMethodService() {
                     val rizFunction = label in listOf("SPACE", "SPACE_ICON", "⇧", "⌫", "↵", "BARIS_BARU", "?123", "ABC", "1+2", "=\\<", ",", ".", "⚙")
                     val plushFill = when {
                         rizTema3 -> Color.TRANSPARENT
+                        rizTema4 && label in listOf("↵", "BARIS_BARU") -> Color.parseColor("#F7B8D2")
+                        rizTema4 && rizFunction -> Color.parseColor("#BFE4F8")
+                        rizTema4 -> Color.WHITE
                         rizTema2 && rizFunction -> Color.rgb(43, 45, 51)
                         rizTema2 -> keyColor
                         plushMode && plushFunction -> Color.rgb(38, 32, 34)
@@ -572,6 +582,7 @@ class KeyboarizImeService : InputMethodService() {
                     }
                     val plushText = when {
                         rizTema3 -> borderColor
+                        rizTema4 -> Color.parseColor("#5A4650")
                         rizTema2 && rizFunction -> functionBorder
                         rizTema2 -> textColor
                         plushMode && plushFunction -> Color.WHITE
@@ -587,7 +598,10 @@ class KeyboarizImeService : InputMethodService() {
                         inverted = if (rizTema3) label in listOf("↵", "BARIS_BARU", "1+2") else invertedLoveRow,
                         borderColor = if (rizTema2 || rizTema3) borderColor else if (plushMode) null else borderColor,
                         outlineOnly = rizTema3,
-                        boatLine = rizTema3 && label in listOf("SPACE", "SPACE_ICON", "↵", "BARIS_BARU", "1+2")
+                        boatLine = rizTema3 && label in listOf("SPACE", "SPACE_ICON", "↵", "BARIS_BARU", "1+2"),
+                        pawPrint = rizTema4 && label in listOf("↵", "BARIS_BARU"),
+                        furryTexture = rizTema4,
+                        furryPressed = rizTema4
                     )
                     typeface = Typeface.DEFAULT
                     isAllCaps = false
@@ -2087,10 +2101,24 @@ private class KeyShapeDrawable(
     private val inverted: Boolean = false,
     private val borderColor: Int? = null,
     private val outlineOnly: Boolean = false,
-    private val boatLine: Boolean = false
+    private val boatLine: Boolean = false,
+    private val pawPrint: Boolean = false,
+    private val furryTexture: Boolean = false,
+    private val furryPressed: Boolean = false
 ) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
+    private var pressed = false
+
+    override fun isStateful(): Boolean = true
+
+    override fun onStateChange(state: IntArray): Boolean {
+        val next = furryPressed && state.contains(android.R.attr.state_pressed)
+        if (pressed == next) return false
+        pressed = next
+        invalidateSelf()
+        return true
+    }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
@@ -2123,15 +2151,15 @@ private class KeyShapeDrawable(
             paint.style = Paint.Style.FILL
             return
         }
-        val shadow = RectF(rect).apply { offset(0f, 2.4f * density) }
+        val shadow = RectF(rect).apply { offset(0f, (if (pressed) 0.8f else 2.4f) * density) }
         paint.style = Paint.Style.FILL
         paint.shader = null
-        paint.color = Color.argb(70, 25, 15, 12)
+        paint.color = Color.argb(if (pressed) 48 else 70, 25, 15, 12)
         canvas.drawRoundRect(shadow, radius, radius, paint)
 
         val face = RectF(rect).apply {
-            inset(0.35f * density, 0.35f * density)
-            bottom -= 2f * density
+            inset((if (pressed) 1.25f else 0.35f) * density, (if (pressed) 1.25f else 0.35f) * density)
+            bottom -= (if (pressed) 0.7f else 2f) * density
         }
         paint.shader = android.graphics.LinearGradient(
             face.left, face.top, face.left, face.bottom,
@@ -2150,6 +2178,33 @@ private class KeyShapeDrawable(
         paint.color = fillColor
         canvas.drawRoundRect(face, radius, radius, paint)
         paint.shader = null
+
+        if (furryTexture) {
+            // Serat bulu pendek yang halus, rapat, dan tidak mengganggu keterbacaan huruf.
+            val furClip = Path().apply { addRoundRect(face, radius, radius, Path.Direction.CW) }
+            canvas.save()
+            canvas.clipPath(furClip)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 0.42f * density
+            for (i in 0 until 72) {
+                val x = face.left + face.width() * ((i * 37 % 101) / 100f)
+                val y = face.top + face.height() * ((i * 61 % 97) / 100f)
+                paint.color = if (i % 3 == 0) Color.argb(25, 255, 255, 255) else Color.argb(18, 125, 145, 160)
+                canvas.drawLine(x, y, x + (if (i % 2 == 0) 1.2f else -0.8f) * density, y - 1.4f * density, paint)
+            }
+            canvas.restore()
+            if (pawPrint) {
+                paint.style = Paint.Style.FILL
+                paint.color = Color.parseColor("#D96F9D")
+                val cx = face.centerX()
+                val cy = face.centerY() + 1.2f * density
+                canvas.drawCircle(cx, cy + 1.8f * density, 2.2f * density, paint)
+                canvas.drawCircle(cx - 3.0f * density, cy - 1.5f * density, 1.45f * density, paint)
+                canvas.drawCircle(cx - 1.0f * density, cy - 3.4f * density, 1.45f * density, paint)
+                canvas.drawCircle(cx + 1.0f * density, cy - 3.4f * density, 1.45f * density, paint)
+                canvas.drawCircle(cx + 3.0f * density, cy - 1.5f * density, 1.45f * density, paint)
+            }
+        }
 
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 0.9f * density
