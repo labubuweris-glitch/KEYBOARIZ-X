@@ -44,6 +44,15 @@ class MainActivity : Activity() {
         Color.parseColor("#63E6BE"),
         Color.parseColor("#FFC857")
     )
+    private val rizTema4 = KeyboardTheme(
+        "Riz Tema 4 – Furry Plush",
+        Color.parseColor("#5A4650"),
+        Color.WHITE,
+        Color.parseColor("#EAF4FC"),
+        Color.parseColor("#B8DDF4"),
+        Color.parseColor("#9BCBEA"),
+        Color.parseColor("#F2A6C8")
+    )
     private val themePrefsKey = "custom_keyboard_themes"
     private val selectedThemeKey = "selected_keyboard_theme"
 
@@ -96,7 +105,7 @@ class MainActivity : Activity() {
     private fun showThemeManager() {
         fun refresh() {
             val themes = loadCustomThemes()
-            val labels = listOf("Default  •  tema bawaan", "Riz Tema 2  •  hitam-putih kusam", "Riz Tema 3  •  Boat Line") + themes.map { it.name } + listOf("+ Tambah warna kustom")
+            val labels = listOf("Default  •  tema bawaan", "Riz Tema 2  •  hitam-putih kusam", "Riz Tema 3  •  Boat Line", "Riz Tema 4  •  Furry Plush") + themes.map { it.name } + listOf("+ Tambah warna kustom")
             android.app.AlertDialog.Builder(this)
                 .setTitle("Tema Warna Keyboard")
                 .setItems(labels.toTypedArray()) { _, which ->
@@ -113,9 +122,13 @@ class MainActivity : Activity() {
                             applyTheme(rizTema3)
                             Toast.makeText(this, "Riz Tema 3 Boat Line diterapkan", Toast.LENGTH_SHORT).show()
                         }
+                        which == 3 -> {
+                            applyTheme(rizTema4)
+                            Toast.makeText(this, "Riz Tema 4 Furry Plush diterapkan", Toast.LENGTH_SHORT).show()
+                        }
                         which == labels.lastIndex -> showThemeEditor(null) { refresh() }
                         else -> {
-                            val selected = themes[which - 3]
+                            val selected = themes[which - 4]
                             android.app.AlertDialog.Builder(this)
                                 .setTitle(selected.name)
                                 .setItems(arrayOf("Terapkan", "Edit", "Hapus")) { _, action ->
